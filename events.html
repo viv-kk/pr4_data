@@ -340,13 +340,68 @@
         let currentFilters = {};
         let totalEvents = 0;
         let totalPages = 1;
+        let autoRefreshInterval = null;
+        let autoRefreshEnabled = true; // Auto-refresh enabled by default
         
         // Initialize
         window.addEventListener('DOMContentLoaded', () => {
             checkAuth();
             setupEventListeners();
             loadEvents();
+            setupAutoRefresh(); // Setup auto-refresh functionality
         });
+        
+        // Setup auto-refresh functionality
+        function setupAutoRefresh() {
+            // Check if auto-refresh should be enabled
+            const refreshToggle = document.createElement('div');
+            refreshToggle.className = 'mb-3';
+            refreshToggle.innerHTML = `
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="autoRefreshToggle" checked>
+                    <label class="form-check-label" for="autoRefreshToggle">
+                        Auto-refresh (every 10 seconds)
+                    </label>
+                </div>
+            `;
+            
+            // Insert the toggle before the search form
+            const searchForm = document.getElementById('searchForm');
+            searchForm.parentNode.insertBefore(refreshToggle, searchForm);
+            
+            // Add event listener to toggle
+            document.getElementById('autoRefreshToggle').addEventListener('change', function() {
+                autoRefreshEnabled = this.checked;
+                if (autoRefreshEnabled) {
+                    startAutoRefresh();
+                } else {
+                    stopAutoRefresh();
+                }
+            });
+            
+            // Start auto-refresh
+            startAutoRefresh();
+        }
+        
+        function startAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            autoRefreshInterval = setInterval(() => {
+                if (autoRefreshEnabled) {
+                    console.log('Auto-refreshing events...');
+                    loadEvents(currentPage);
+                }
+            }, 10000); // Refresh every 10 seconds
+        }
+        
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
         
         // Check authentication
         function checkAuth() {

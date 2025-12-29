@@ -96,7 +96,31 @@ bool Document::likeMatch(const string& value, const string& pattern) const {
            (pPos == pLen - 1 && patternStr[pPos] == '%');
 }
 
-bool Document::compareValues(const string& actual, const string& expected, ConditionType op) const {
+
+bool Document::compareTimestamps(const string& actual, const string& expected, bool greaterThan) const {
+    // Parse timestamps in ISO format (YYYY-MM-DDTHH:MM:SS or YYYY-MM-DDTHH:MM:SSZ)
+    // Expected format: YYYY-MM-DDTHH:MM:SS or YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ
+    // Actual format: YYYY-MM-DDTHH:MM:SSZ
+    
+    // If expected is just a date (YYYY-MM-DD), expand it to datetime format
+    string expectedFull = expected;
+    if (expected.length() == 10 && expected.find('T') == string::npos) { // Just date
+        if (greaterThan) {
+            expectedFull = expected + "T00:00:00";  // Beginning of day for GT comparison
+        } else {
+            expectedFull = expected + "T23:59:59";  // End of day for LT comparison
+        }
+    }
+    
+    // Simple string comparison works for ISO format timestamps
+    if (greaterThan) {
+        return actual > expectedFull;
+    } else {
+        return actual < expectedFull;
+    }
+}
+
+bool Document::compareValues(const string& actual, const string& expected, ConditionType op, const string& field_name) const {
     switch (op) {
         case ConditionType::EQUAL://равенство строк
             return actual == expected;
@@ -107,6 +131,10 @@ bool Document::compareValues(const string& actual, const string& expected, Condi
                 double b = stod(expected);
                 return a > b;
             } catch (...) {
+                // For string comparison, handle timestamp comparison specially
+                if (field_name == "timestamp") {
+                    return compareTimestamps(actual, expected, true); // true for greater than
+                }
                 return actual > expected;
             }
         
@@ -116,6 +144,10 @@ bool Document::compareValues(const string& actual, const string& expected, Condi
                 double b = stod(expected);
                 return a < b;
             } catch (...) {
+                // For string comparison, handle timestamp comparison specially
+                if (field_name == "timestamp") {
+                    return compareTimestamps(actual, expected, false); // false for less than
+                }
                 return actual < expected;
             }
         
@@ -137,7 +169,7 @@ bool Document::evaluateCondition(const QueryCondition& condition, const HashMap<
             if (!docData.get(condition.field, actualValue)) {
                 return false;
             }
-            return compareValues(actualValue, condition.value, condition.type);
+            return compareValues(actualValue, condition.value, condition.type, condition.field);
         }
         
         case ConditionType::IN: {

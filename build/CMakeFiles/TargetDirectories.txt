@@ -1,0 +1,5 @@
+/workspace/build/CMakeFiles/db_server.dir
+/workspace/build/CMakeFiles/db_client.dir
+/workspace/build/CMakeFiles/siem_agent.dir
+/workspace/build/CMakeFiles/edit_cache.dir
+/workspace/build/CMakeFiles/rebuild_cache.dir

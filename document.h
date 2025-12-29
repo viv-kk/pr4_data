@@ -14,7 +14,8 @@ private:
     string id;
 
     bool evaluateCondition(const QueryCondition& condition, const HashMap<string, string>& docData) const;
-    bool compareValues(const string& actual, const string& expected, ConditionType op) const;
+    bool compareValues(const string& actual, const string& expected, ConditionType op, const string& field_name = "") const;
+    bool compareTimestamps(const string& actual, const string& expected, bool greaterThan) const;
     bool likeMatch(const string& value, const string& pattern) const;
 
 public:
