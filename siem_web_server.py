@@ -365,16 +365,21 @@ def build_search_query(
 
     # Диапазон дат
     if start_date and end_date:
+        # Convert date strings to datetime format for proper comparison
+        start_datetime = f"{start_date}T00:00:00"
+        end_datetime = f"{end_date}T23:59:59"
         conditions.append({
             "timestamp": {
-                "$gte": start_date,
-                "$lte": end_date
+                "$gte": start_datetime,
+                "$lte": end_datetime
             }
         })
     elif start_date:
-        conditions.append({"timestamp": {"$gte": start_date}})
+        start_datetime = f"{start_date}T00:00:00"
+        conditions.append({"timestamp": {"$gte": start_datetime}})
     elif end_date:
-        conditions.append({"timestamp": {"$lte": end_date}})
+        end_datetime = f"{end_date}T23:59:59"
+        conditions.append({"timestamp": {"$lte": end_datetime}})
 
     # Объединяем условия
     if conditions:
@@ -928,6 +933,30 @@ async def get_events(
         }
 
     events = response.get("data", [])
+    
+    # Sort events by timestamp (newest first) to ensure proper ordering
+    def get_timestamp(event):
+        timestamp_str = event.get("timestamp", "")
+        if timestamp_str:
+            try:
+                # Parse timestamp string to datetime for proper sorting
+                from datetime import datetime
+                # Handle different timestamp formats
+                for fmt in ["%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"]:
+                    try:
+                        return datetime.strptime(timestamp_str, fmt)
+                    except ValueError:
+                        continue
+                # If parsing fails, return a very old date to put it at the end
+                return datetime.min
+            except:
+                from datetime import datetime
+                return datetime.min
+        else:
+            from datetime import datetime
+            return datetime.min
+    
+    events.sort(key=get_timestamp, reverse=True)  # Newest first
     
     # Пагинация на стороне сервера
     total_count = len(events)
